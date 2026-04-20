@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Slide & Solve 🧩</title>
+<link href="https://fonts.googleapis.com/css2?family=Righteous&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d14;
+    --surface: #16161f;
+    --card: #1e1e2e;
+    --accent: #f7c948;
+    --accent2: #ff6b6b;
+    --accent3: #6be4ff;
+    --text: #eeeef5;
+    --muted: #7878a0;
+    --border: #2e2e45;
+    --tile-gap: 4px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px 48px;
+    background-image:
+      radial-gradient(ellipse 60% 40% at 20% 10%, rgba(247,201,72,0.07) 0%, transparent 70%),
+      radial-gradient(ellipse 50% 40% at 80% 90%, rgba(107,228,255,0.06) 0%, transparent 70%);
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 28px;
+  }
+
+  h1 {
+    font-family: 'Righteous', cursive;
+    font-size: clamp(2rem, 6vw, 3rem);
+    letter-spacing: 2px;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 60%, var(--accent3) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1.1;
+  }
+
+  .subtitle {
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin-top: 6px;
+    letter-spacing: 0.5px;
+  }
+
+  .game-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    width: 100%;
+    max-width: 520px;
+  }
+
+  /* Upload zone */
+  .upload-zone {
+    width: 100%;
+    border: 2px dashed var(--border);
+    border-radius: 16px;
+    padding: 32px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    background: var(--card);
+    position: relative;
+  }
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--accent);
+    background: rgba(247,201,72,0.05);
+  }
+  .upload-zone input[type="file"] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+  .upload-icon { font-size: 2.5rem; margin-bottom: 10px; }
+  .upload-label {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .upload-hint {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* Controls bar */
+  .controls {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 100%;
+  }
+
+  .btn {
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 600;
+    font-size: 0.85rem;
+    padding: 10px 20px;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    transition: transform 0.15s, opacity 0.15s;
+    letter-spacing: 0.5px;
+  }
+  .btn:hover { transform: translateY(-2px); opacity: 0.9; }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary {
+    background: var(--accent);
+    color: #111;
+  }
+  .btn-secondary {
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-danger {
+    background: var(--accent2);
+    color: #fff;
+  }
+
+  select {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    cursor: pointer;
+  }
+
+  /* Stats bar */
+  .stats {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .stat {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 20px;
+    text-align: center;
+    min-width: 90px;
+  }
+  .stat-value {
+    font-family: 'Righteous', cursive;
+    font-size: 1.5rem;
+    color: var(--accent);
+  }
+  .stat-label {
+    font-size: 0.7rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-top: 2px;
+  }
+
+  /* Puzzle board */
+  .puzzle-area {
+    position: relative;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  #puzzle-board {
+    display: grid;
+    gap: var(--tile-gap);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 0 0 3px var(--border), 0 20px 60px rgba(0,0,0,0.5);
+    transition: opacity 0.3s;
+  }
+
+  .tile {
+    position: relative;
+    cursor: pointer;
+    border-radius: 4px;
+    overflow: hidden;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+    background: var(--surface);
+  }
+  .tile:hover:not(.empty) {
+    transform: scale(1.03);
+    box-shadow: 0 0 0 2px var(--accent), 0 6px 20px rgba(247,201,72,0.2);
+    z-index: 2;
+  }
+  .tile.empty {
+    background: rgba(255,255,255,0.03);
+    cursor: default;
+    border: 1px dashed rgba(255,255,255,0.08);
+  }
+  .tile.moving {
+    transition: transform 0.18s ease;
+    z-index: 10;
+  }
+  .tile img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+  .tile-num {
+    position: absolute;
+    bottom: 4px;
+    right: 5px;
+    font-family: 'Righteous', cursive;
+    font-size: 0.65rem;
+    color: rgba(255,255,255,0.5);
+    background: rgba(0,0,0,0.4);
+    padding: 1px 5px;
+    border-radius: 4px;
+    pointer-events: none;
+  }
+
+  /* Reference image */
+  .reference-wrapper {
+    width: 100%;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .reference-header {
+    padding: 10px 16px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  #ref-img {
+    width: 100%;
+    max-height: 180px;
+    object-fit: contain;
+    display: block;
+    padding: 8px;
+  }
+
+  /* Win screen */
+  .win-overlay {
+    position: fixed; inset: 0;
+    background: rgba(13,13,20,0.85);
+    backdrop-filter: blur(8px);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 100;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.4s;
+  }
+  .win-overlay.show {
+    opacity: 1; pointer-events: all;
+  }
+  .win-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 40px 48px;
+    text-align: center;
+    max-width: 340px;
+    transform: scale(0.9);
+    transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+    box-shadow: 0 30px 80px rgba(0,0,0,0.6);
+  }
+  .win-overlay.show .win-card { transform: scale(1); }
+  .win-emoji { font-size: 3.5rem; margin-bottom: 12px; }
+  .win-title {
+    font-family: 'Righteous', cursive;
+    font-size: 2rem;
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .win-moves { color: var(--muted); margin: 10px 0 24px; font-size: 1rem; }
+  .win-moves span { color: var(--accent); font-weight: 700; font-size: 1.1rem; }
+
+  /* Empty state */
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--muted);
+  }
+  .empty-state-icon { font-size: 3rem; margin-bottom: 12px; }
+  .empty-state-text { font-size: 0.95rem; line-height: 1.6; }
+
+  .hidden { display: none !important; }
+
+  /* Confetti canvas */
+  #confetti-canvas {
+    position: fixed; inset: 0;
+    pointer-events: none;
+    z-index: 99;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>SLIDE & SOLVE</h1>
+  <p class="subtitle">Upload a photo · Scramble · Puzzle your way through 🧩</p>
+</header>
+
+<div class="game-wrapper">
+
+  <!-- Upload zone (shown before image) -->
+  <div class="upload-zone" id="upload-zone">
+    <input type="file" id="file-input" accept="image/*">
+    <div class="upload-icon">📸</div>
+    <div class="upload-label">Drop your photo here</div>
+    <div class="upload-hint">or click to browse · JPG, PNG, GIF</div>
+  </div>
+
+  <!-- Controls (hidden until image loaded) -->
+  <div class="controls hidden" id="controls">
+    <select id="grid-size">
+      <option value="3">3×3 (Easy)</option>
+      <option value="4" selected>4×4 (Medium)</option>
+      <option value="5">5×5 (Hard)</option>
+    </select>
+    <button class="btn btn-primary" id="btn-shuffle">🔀 Shuffle</button>
+    <button class="btn btn-secondary" id="btn-change">📸 Change Photo</button>
+    <button class="btn btn-secondary" id="btn-solve">👁 Show Answer</button>
+  </div>
+
+  <!-- Stats (hidden until game starts) -->
+  <div class="stats hidden" id="stats">
+    <div class="stat">
+      <div class="stat-value" id="stat-moves">0</div>
+      <div class="stat-label">Moves</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value" id="stat-time">0:00</div>
+      <div class="stat-label">Time</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value" id="stat-size">4×4</div>
+      <div class="stat-label">Grid</div>
+    </div>
+  </div>
+
+  <!-- Puzzle area -->
+  <div class="puzzle-area" id="puzzle-area">
+    <div class="empty-state" id="empty-state">
+      <div class="empty-state-icon">🖼️</div>
+      <div class="empty-state-text">Upload a photo above to get started.<br>Your image will be sliced into puzzle tiles!</div>
+    </div>
+    <div id="puzzle-board" class="hidden"></div>
+  </div>
+
+  <!-- Reference image -->
+  <div class="reference-wrapper hidden" id="ref-wrapper">
+    <div class="reference-header">🗺️ Reference image</div>
+    <img id="ref-img" src="" alt="Reference">
+  </div>
+
+</div>
+
+<!-- Win overlay -->
+<div class="win-overlay" id="win-overlay">
+  <div class="win-card">
+    <div class="win-emoji">🎉</div>
+    <div class="win-title">YOU DID IT!</div>
+    <div class="win-moves">Solved in <span id="win-moves">0</span> moves &amp; <span id="win-time">0:00</span></div>
+    <button class="btn btn-primary" onclick="closeWin()">Play Again 🔀</button>
+  </div>
+</div>
+
+<canvas id="confetti-canvas"></canvas>
+
+<script>
+// ─── State ───────────────────────────────────────────────────────────────────
+let imgSrc = null;
+let gridN = 4;
+let tiles = []; // array of {el, correctIdx, currentIdx}
+let emptyIdx = 0;
+let moves = 0;
+let seconds = 0;
+let timerInterval = null;
+let gameActive = false;
+let showingSolution = false;
+
+// ─── DOM refs ────────────────────────────────────────────────────────────────
+const uploadZone = document.getElementById('upload-zone');
+const fileInput  = document.getElementById('file-input');
+const controls   = document.getElementById('controls');
+const statsEl    = document.getElementById('stats');
+const puzzleArea = document.getElementById('puzzle-area');
+const board      = document.getElementById('puzzle-board');
+const emptyState = document.getElementById('empty-state');
+const refWrapper = document.getElementById('ref-wrapper');
+const refImg     = document.getElementById('ref-img');
+const gridSel    = document.getElementById('grid-size');
+const winOverlay = document.getElementById('win-overlay');
+
+// ─── Upload ───────────────────────────────────────────────────────────────────
+fileInput.addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (file) loadImage(file);
+});
+
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault();
+  uploadZone.classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file && file.type.startsWith('image/')) loadImage(file);
+});
+
+function loadImage(file) {
+  const reader = new FileReader();
+  reader.onload = ev => {
+    imgSrc = ev.target.result;
+    refImg.src = imgSrc;
+    uploadZone.classList.add('hidden');
+    controls.classList.remove('hidden');
+    statsEl.classList.remove('hidden');
+    emptyState.classList.add('hidden');
+    refWrapper.classList.remove('hidden');
+    board.classList.remove('hidden');
+    gridN = parseInt(gridSel.value);
+    buildPuzzle();
+    shuffleBoard();
+  };
+  reader.readAsDataURL(file);
+}
+
+document.getElementById('btn-shuffle').onclick = () => { buildPuzzle(); shuffleBoard(); };
+document.getElementById('btn-change').onclick = () => {
+  stopTimer(); resetStats();
+  uploadZone.classList.remove('hidden');
+  controls.classList.add('hidden');
+  statsEl.classList.add('hidden');
+  board.classList.add('hidden');
+  emptyState.classList.remove('hidden');
+  refWrapper.classList.add('hidden');
+  fileInput.value = '';
+};
+document.getElementById('btn-solve').onclick = toggleSolution;
+gridSel.addEventListener('change', () => { if (imgSrc) { buildPuzzle(); shuffleBoard(); } });
+
+// ─── Build puzzle ─────────────────────────────────────────────────────────────
+function buildPuzzle() {
+  gridN = parseInt(gridSel.value);
+  document.getElementById('stat-size').textContent = `${gridN}×${gridN}`;
+  stopTimer(); resetStats(); gameActive = false; showingSolution = false;
+
+  const BOARD_SIZE = Math.min(460, window.innerWidth - 32);
+  const tileSize = Math.floor((BOARD_SIZE - (gridN - 1) * 4) / gridN);
+
+  board.style.gridTemplateColumns = `repeat(${gridN}, ${tileSize}px)`;
+  board.style.width = `${tileSize * gridN + (gridN - 1) * 4}px`;
+  board.innerHTML = '';
+  tiles = [];
+
+  const total = gridN * gridN;
+  emptyIdx = total - 1; // empty tile is last by default
+
+  for (let i = 0; i < total; i++) {
+    const tile = document.createElement('div');
+    tile.className = 'tile' + (i === total - 1 ? ' empty' : '');
+    tile.style.width = tileSize + 'px';
+    tile.style.height = tileSize + 'px';
+
+    if (i < total - 1) {
+      const img = document.createElement('img');
+      const row = Math.floor(i / gridN);
+      const col = i % gridN;
+      img.src = imgSrc;
+      img.style.width = `${tileSize * gridN}px`;
+      img.style.height = `${tileSize * gridN}px`;
+      img.style.marginLeft = `-${col * tileSize}px`;
+      img.style.marginTop  = `-${row * tileSize}px`;
+      img.draggable = false;
+      tile.appendChild(img);
+
+      const num = document.createElement('div');
+      num.className = 'tile-num';
+      num.textContent = i + 1;
+      tile.appendChild(num);
+    }
+
+    tile.dataset.idx = i;
+    tile.addEventListener('click', () => handleTileClick(parseInt(tile.dataset.idx)));
+    board.appendChild(tile);
+    tiles.push({ el: tile, correctIdx: i });
+  }
+}
+
+// ─── Shuffle ──────────────────────────────────────────────────────────────────
+function shuffleBoard() {
+  stopTimer(); resetStats();
+  // Do many random valid moves (guaranteed solvable)
+  const shuffleMoves = gridN * gridN * 50;
+  let lastEmpty = emptyIdx;
+  for (let s = 0; s < shuffleMoves; s++) {
+    const neighbors = getNeighbors(lastEmpty);
+    const pick = neighbors[Math.floor(Math.random() * neighbors.length)];
+    swapTiles(lastEmpty, pick, false);
+    lastEmpty = pick;
+  }
+  emptyIdx = lastEmpty;
+  moves = 0; document.getElementById('stat-moves').textContent = '0';
+  startTimer();
+  gameActive = true;
+}
+
+// ─── Tile click ───────────────────────────────────────────────────────────────
+function handleTileClick(clickedIdx) {
+  if (!gameActive) return;
+  const neighbors = getNeighbors(emptyIdx);
+  if (!neighbors.includes(clickedIdx)) return;
+  swapTiles(emptyIdx, clickedIdx, true);
+  emptyIdx = clickedIdx;
+  moves++;
+  document.getElementById('stat-moves').textContent = moves;
+  if (checkWin()) triggerWin();
+}
+
+function getNeighbors(idx) {
+  const row = Math.floor(idx / gridN);
+  const col = idx % gridN;
+  const nb = [];
+  if (row > 0)        nb.push(idx - gridN);
+  if (row < gridN-1)  nb.push(idx + gridN);
+  if (col > 0)        nb.push(idx - 1);
+  if (col < gridN-1)  nb.push(idx + 1);
+  return nb;
+}
+
+function swapTiles(a, b, animate) {
+  const tileA = getTileAt(a);
+  const tileB = getTileAt(b);
+
+  if (animate) {
+    tileB.classList.add('moving');
+    setTimeout(() => tileB.classList.remove('moving'), 180);
+  }
+
+  // Swap DOM children content (img + num) between tiles
+  const childrenA = [...tileA.childNodes];
+  const childrenB = [...tileB.childNodes];
+
+  childrenA.forEach(c => tileB.appendChild(c));
+  childrenB.forEach(c => tileA.appendChild(c));
+
+  tileA.className = 'tile' + (childrenB.length === 0 ? ' empty' : '');
+  tileB.className = 'tile' + (childrenA.length === 0 ? ' empty' : '');
+
+  // Fix click re-registration (data-idx stays correct)
+}
+
+function getTileAt(idx) {
+  return board.querySelector(`.tile[data-idx="${idx}"]`);
+}
+
+// ─── Win check ────────────────────────────────────────────────────────────────
+function checkWin() {
+  for (let i = 0; i < gridN * gridN - 1; i++) {
+    const tile = getTileAt(i);
+    if (tile.classList.contains('empty')) return false;
+    const num = tile.querySelector('.tile-num');
+    if (!num) return false;
+    if (parseInt(num.textContent) !== i + 1) return false;
+  }
+  return true;
+}
+
+function triggerWin() {
+  gameActive = false;
+  stopTimer();
+  document.getElementById('win-moves').textContent = moves;
+  document.getElementById('win-time').textContent = formatTime(seconds);
+  winOverlay.classList.add('show');
+  launchConfetti();
+}
+
+function closeWin() {
+  winOverlay.classList.remove('show');
+  buildPuzzle();
+  shuffleBoard();
+}
+
+// ─── Solution toggle ──────────────────────────────────────────────────────────
+function toggleSolution() {
+  showingSolution = !showingSolution;
+  board.style.opacity = showingSolution ? '0.2' : '1';
+  document.getElementById('btn-solve').textContent = showingSolution ? '🙈 Hide Answer' : '👁 Show Answer';
+}
+
+// ─── Timer ────────────────────────────────────────────────────────────────────
+function startTimer() {
+  stopTimer();
+  seconds = 0;
+  timerInterval = setInterval(() => {
+    seconds++;
+    document.getElementById('stat-time').textContent = formatTime(seconds);
+  }, 1000);
+}
+function stopTimer() { clearInterval(timerInterval); }
+function resetStats() {
+  moves = 0; seconds = 0;
+  document.getElementById('stat-moves').textContent = '0';
+  document.getElementById('stat-time').textContent = '0:00';
+}
+function formatTime(s) {
+  const m = Math.floor(s / 60);
+  const sec = s % 60;
+  return `${m}:${sec.toString().padStart(2, '0')}`;
+}
+
+// ─── Confetti ─────────────────────────────────────────────────────────────────
+function launchConfetti() {
+  const canvas = document.getElementById('confetti-canvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  const pieces = Array.from({length: 120}, () => ({
+    x: Math.random() * canvas.width,
+    y: Math.random() * -canvas.height,
+    w: Math.random() * 10 + 6,
+    h: Math.random() * 6 + 4,
+    color: ['#f7c948','#ff6b6b','#6be4ff','#a78bfa','#34d399'][Math.floor(Math.random()*5)],
+    rot: Math.random() * Math.PI * 2,
+    vx: (Math.random() - 0.5) * 3,
+    vy: Math.random() * 4 + 2,
+    vr: (Math.random() - 0.5) * 0.2,
+    life: 1
+  }));
+
+  let frame;
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    let alive = false;
+    pieces.forEach(p => {
+      p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+      if (p.y > canvas.height) p.life = 0;
+      if (p.life > 0) alive = true;
+      ctx.save();
+      ctx.globalAlpha = p.life;
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+      ctx.restore();
+    });
+    if (alive) frame = requestAnimationFrame(draw);
+    else ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+  draw();
+  setTimeout(() => { cancelAnimationFrame(frame); ctx.clearRect(0, 0, canvas.width, canvas.height); }, 5000);
+}
+</script>
+</body>
+</html>
